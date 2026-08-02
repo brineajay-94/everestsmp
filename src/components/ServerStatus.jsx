@@ -76,14 +76,18 @@ export default function ServerStatus() {
 
       {!status && <div className="loading"><div className="spinner"></div></div>}
 
-      {status?.online && (status.players?.sample || []).length > 0 && (
+      {status?.online && status.players && (
         <div className="players">
           <div className="players-title">Online Now</div>
-          <div className="players-list">
-            {status.players.sample.map((name, i) => (
-              <span key={i} className="player">🧍 {name}</span>
-            ))}
-          </div>
+          {(status.players.sample || []).length > 0 ? (
+            <div className="players-list">
+              {status.players.sample.map((name, i) => (
+                <span key={i} className="player">🧍 {name}</span>
+              ))}
+            </div>
+          ) : (
+            <p className="players-empty">No players online right now</p>
+          )}
         </div>
       )}
 
