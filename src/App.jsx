@@ -1,93 +1,51 @@
-import { useState, useEffect } from 'react'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import Navbar from './components/Navbar'
+import Footer from './components/Footer'
+import ScrollToTop from './components/ScrollToTop'
+import HomePage from './pages/HomePage'
+import AboutPage from './pages/AboutPage'
+import VideosPage from './pages/VideosPage'
+import ApplyPage from './pages/ApplyPage'
 
-const WORKER_URL = 'https://everest-api.ajaykafle254.workers.dev/status'
-const REFRESH_MS = 30000
+function PageTransition({ children }) {
+  const location = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
+  return (
+    <div key={location.pathname} className="page-transition">
+      {children}
+    </div>
+  )
+}
 
 export default function App() {
-  const [status, setStatus] = useState(null)
-  const [lastChecked, setLastChecked] = useState(null)
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    let alive = true
-    const load = async () => {
-      try {
-        const res = await fetch(WORKER_URL)
-        const json = await res.json()
-        if (alive) {
-          setStatus(json)
-          setLastChecked(new Date())
-        }
-      } catch {
-        if (alive) setStatus({ ok: true, online: false, error: 'fetch failed' })
-      }
-    }
-    load()
-    const t = setInterval(load, REFRESH_MS)
-    return () => { alive = false; clearInterval(t) }
-  }, [])
-
-  const online = !!status?.online
-
-  const copyIp = () => {
-    if (status?.host) {
-      navigator.clipboard?.writeText(status.host)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    }
-  }
-
   return (
-    <div className="page">
-      <div className="bg"></div>
-      <main className="card">
-        <header className="header">
-          <div className={`dot ${status ? (online ? 'online' : 'offline') : 'loading'}`}></div>
-          <h1>Everest SMP</h1>
-          <span className={`badge ${status ? (online ? 'up' : 'down') : ''}`}>
-            {status ? (online ? 'ONLINE' : 'OFFLINE') : 'CHECKING…'}
-          </span>
-        </header>
-
-        {status?.motd && <p className="motd">{status.motd}</p>}
-
-        {status && (
-          <div className="grid">
-            <div className="cell">
-              <span className="icon" style={{ color: '#22C55E' }}>👥</span>
-              <div>
-                <div className="value">
-                  {status.players?.online ?? '—'}<span className="sub"> / {status.players?.max ?? '—'}</span>
-                </div>
-                <div className="label">Players</div>
-              </div>
-            </div>
-            <div className="cell">
-              <span className="icon" style={{ color: '#F59E0B' }}>🧱</span>
-              <div>
-                <div className="value small">{status.version || '—'}</div>
-                <div className="label">Version</div>
-              </div>
-            </div>
-            <div className="cell ip">
-              <span className="icon" style={{ color: '#5865F2' }}>🖥️</span>
-              <div>
-                <div className="value small">{status.host || '—'}</div>
-                <div className="label">Server IP <button className="copy" onClick={copyIp}>{copied ? '✓ Copied' : '⧉ Copy'}</button></div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {!status && <div className="loading"><div className="spinner"></div></div>}
-
-        <footer className="footer">
-          <span className="pulse"></span>
-          {lastChecked
-            ? <>Live · updated {lastChecked.toLocaleTimeString()} · refreshes every {REFRESH_MS / 1000}s</>
-            : 'Contacting server…'}
-        </footer>
-      </main>
-    </div>
+    <BrowserRouter>
+      <div className="app">
+        <div className="app-bg"></div>
+        <div className="snowflakes">
+          {Array.from({ length: 15 }).map((_, i) => (
+            <div key={i} className="snowflake" style={{
+              left: `${Math.random() * 100}%`,
+              width: `${2 + Math.random() * 4}px`, height: `${2 + Math.random() * 4}px`,
+              animationDuration: `${10 + Math.random() * 15}s`,
+              animationDelay: `${Math.random() * 10}s`,
+              opacity: 0.2 + Math.random() * 0.4,
+            }}></div>
+          ))}
+        </div>
+        <Navbar />
+        <div className="content">
+          <Routes>
+            <Route path="/" element={<PageTransition><HomePage /></PageTransition>} />
+            <Route path="/about" element={<PageTransition><AboutPage /></PageTransition>} />
+            <Route path="/videos" element={<PageTransition><VideosPage /></PageTransition>} />
+            <Route path="/apply" element={<PageTransition><ApplyPage /></PageTransition>} />
+          </Routes>
+          <Footer />
+        </div>
+        <ScrollToTop />
+      </div>
+    </BrowserRouter>
   )
 }
